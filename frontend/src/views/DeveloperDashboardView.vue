@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import apiClient from '../api/client';
 import { useAuthStore } from '../stores/auth';
@@ -76,12 +76,42 @@ const emptyGame = () => ({ title: '', slug: '', short_description: '', aspect_ra
 const newGame = ref(emptyGame());
 const thumbnailFile = ref(null);
 const thumbnailPreview = ref(null);
+const editingSlug = ref(null);                  // null = creating, a slug = editing
+const isEditing = computed(() => editingSlug.value !== null);
+
+function resetThumbnail() {
+  onThumbnailSelected({ target: { files: [] } });
+}
+
+function openCreateModal() {
+  editingSlug.value = null;
+  newGame.value = emptyGame();
+  resetThumbnail();
+  createError.value = '';
+  isCreateModalOpen.value = true;
+}
+
+function openEditModal(game) {
+  editingSlug.value = game.slug;
+  newGame.value = {
+    title: game.title,
+    slug: game.slug,
+    short_description: game.short_description || '',
+    aspect_ratio: game.aspect_ratio,
+    category: game.category || '',
+  };
+  resetThumbnail();
+  thumbnailPreview.value = game.thumbnail_url;  // show the current image
+  createError.value = '';
+  isCreateModalOpen.value = true;
+}
 
 function autoSlug() {
   newGame.value.slug = newGame.value.title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '');
+  if (isEditing.value) return;
 }
 
 function onThumbnailSelected(e) {
@@ -91,24 +121,34 @@ function onThumbnailSelected(e) {
   thumbnailPreview.value = file ? URL.createObjectURL(file) : null;
 }
 
-async function handleCreateGame() {
+async function handleSubmitGame() {
   createError.value = '';
   createLoading.value = true;
+
   const fd = new FormData();
-  Object.entries(newGame.value).forEach(([k, v]) => v && fd.append(k, v));
+  // Send every field, including empty ones, so a description can be cleared
+  Object.entries(newGame.value).forEach(([k, v]) => fd.append(k, v ?? ''));
   if (thumbnailFile.value) fd.append('thumbnail', thumbnailFile.value);
+
+  let url = '/developer/games';
+  if (isEditing.value) {
+    url = `/developer/games/${editingSlug.value}`;
+    fd.append('_method', 'PATCH');            // PHP can't parse multipart on real PATCH
+  }
+
   try {
-    await apiClient.post('/developer/games', fd, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
-  isCreateModalOpen.value = false;
-  newGame.value = emptyGame();
-  onThumbnailSelected({ target: { files: [] } }); // clears file + preview
+    await apiClient.post(url, fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    isCreateModalOpen.value = false;
+    editingSlug.value = null;
+    newGame.value = emptyGame();
+    resetThumbnail();
     await fetchMyGames();
   } catch (err) {
     createError.value = err.response?.data?.errors
       ? Object.values(err.response.data.errors).flat().join(' ')
-      : err.response?.data?.message || 'Failed to create game.';
+      : err.response?.data?.message || 'Failed to save game.';
   } finally {
     createLoading.value = false;
   }
@@ -267,7 +307,7 @@ onMounted(fetchMyGames);
           <h1 class="mb-1">Developer Studio</h1>
           <p class="text-muted mb-0">Register titles, deploy version bundles, and promote release stages.</p>
         </div>
-        <button class="btn btn-primary" @click="isCreateModalOpen = true">
+        <button class="btn btn-primary" @click="openCreateModal">
           <i class="bi bi-plus-lg"></i> Register Game
         </button>
       </div>
@@ -298,8 +338,13 @@ onMounted(fetchMyGames);
               <div class="d-flex align-items-center gap-2 mb-1">
                 <h3 class="mb-0">{{ game.title }}</h3>
                 <span class="badge" :class="`badge-status-${game.status}`">{{ game.status }}</span>
+                <button class="btn btn-sm btn-secondary ms-auto" @click="openEditModal(game)">
+                  <i class="bi bi-pencil"></i> Edit
+                </button>
               </div>
-              <div class="text-muted small mb-2">/games/{{ game.slug }} • Ratio {{ game.aspect_ratio }}</div>
+              <div class="text-muted small mb-2">
+                /games/{{ game.slug }} • {{ game.category || 'No category' }} • Ratio {{ game.aspect_ratio }}
+              </div>
               <p class="text-muted small mb-3">{{ game.short_description || 'No description provided.' }}</p>
 
               <div class="d-flex align-items-center gap-2">
@@ -488,16 +533,19 @@ onMounted(fetchMyGames);
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content card">
           <div class="modal-header border-bottom border-subtle p-3 d-flex justify-content-between align-items-center">
-            <h4 class="mb-0">Register New Game</h4>
+            <h4 class="mb-0">{{ isEditing ? 'Edit Game' : 'Register New Game' }}</h4>
             <button type="button" class="btn-close btn-close-white" @click="isCreateModalOpen = false"></button>
           </div>
-          <form @submit.prevent="handleCreateGame">
+          <form @submit.prevent="handleSubmitGame">
             <div class="modal-body p-3">
               <div v-if="createError" class="alert alert-danger py-2 small mb-3">{{ createError }}</div>
 
               <div class="mb-3">
                 <label class="form-label small text-muted">Title</label>
                 <input v-model="newGame.title" @input="autoSlug" type="text" class="form-control" placeholder="Game Title" required />
+                <div v-if="isEditing && newGame.slug !== editingSlug" class="form-text text-warning small mt-1">
+                  <i class="bi bi-exclamation-triangle"></i> Changing the slug changes the game's URL. Old links will stop working.
+                </div>
               </div>
 
               <div class="mb-3">
@@ -509,7 +557,7 @@ onMounted(fetchMyGames);
               </div>
 
               <div class="mb-3">
-                <label class="form-label small text-muted">Thumbnail <span class="opacity-75">(16:9, max 2 MB)</span></label>
+                <label class="form-label small text-muted">Thumbnail <span v-if="isEditing" class="opacity-75">· leave empty to keep current</span></label>
                 <input type="file" class="form-control" accept="image/png,image/jpeg,image/webp" @change="onThumbnailSelected" />
                 <img v-if="thumbnailPreview" :src="thumbnailPreview" alt="" class="thumb-preview mt-2" />
               </div>
@@ -536,7 +584,7 @@ onMounted(fetchMyGames);
             <div class="modal-footer border-top border-subtle p-3 d-flex justify-content-end gap-2">
               <button type="button" class="btn btn-secondary" @click="isCreateModalOpen = false">Cancel</button>
               <button type="submit" class="btn btn-primary" :disabled="createLoading">
-                {{ createLoading ? 'Registering...' : 'Register Game' }}
+                {{ createLoading ? 'Saving...' : (isEditing ? 'Save Changes' : 'Register Game') }}
               </button>
             </div>
           </form>
@@ -559,8 +607,13 @@ onMounted(fetchMyGames);
   flex-direction: column;
   gap: 1.25rem;
 }
-.thumb-preview { 
-  width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; border: 1px solid var(--border);
+.thumb-preview {
+  width: 100%;
+  max-width: 240px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border);
 }
 
 .game-manage-card {
