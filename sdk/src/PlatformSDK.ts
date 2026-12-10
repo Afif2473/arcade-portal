@@ -25,8 +25,18 @@ export class PlatformError extends Error {
     }
 }
 
+/** Official Arcade portal origins. Always trusted, so games work without configuration. */
+export const DEFAULT_HOST_ORIGINS: readonly string[] = [
+    'https://arcadeportal.duckdns.org',
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+];
+
+/** Published by the platform on the same CDN that serves every game. */
+const HOSTS_MANIFEST_PATH = '/platform/hosts.json';
+
 export interface PlatformSDKOptions {
-    allowedHostOrigins: string[];
+    allowedHostOrigins?: string[];
     timeoutMs?: number;
     debug?: boolean;
     onLog?: (direction: 'out' | 'in', message: PlatformMessage) => void;
@@ -59,7 +69,7 @@ export class PlatformSDK {
     constructor(options: PlatformSDKOptions) {
         this.options = options;
         this.isEmbedded = window.self !== window.top;
-        this.allowedOrigins = new Set(options.allowedHostOrigins);
+        this.allowedOrigins = new Set([...DEFAULT_HOST_ORIGINS, ...(options.allowedHostOrigins ?? [])]);
         this.timeoutMs = options.timeoutMs ?? 5000;
         if (this.isEmbedded) window.addEventListener('message', this.onMessage);
     }
@@ -76,6 +86,7 @@ export class PlatformSDK {
             return this.initResult;
         }
 
+        await this.loadTrustedHosts();
         this.post(this.envelope('READY'));
         this.initResult = await this.request<InitResult>('INIT');
         return this.initResult;
@@ -196,6 +207,32 @@ export class PlatformSDK {
 
     private mockLog(text: string): void {
         console.info(`[PlatformSDK Mock] ${text}`);
+    }
+
+    /**
+     * Adds the platform's current portal origins from the CDN the game is served from.
+     * Never throws: if the file is missing or slow, the built-in defaults still apply.
+     */
+    private async loadTrustedHosts(): Promise<void> {
+        try {
+            const res = await fetch(HOSTS_MANIFEST_PATH, {
+                cache: 'no-cache',
+                signal: AbortSignal.timeout(2000),
+            });
+            if (!res.ok) return;
+
+            const hosts: unknown = await res.json();
+            if (!Array.isArray(hosts)) return;
+
+            for (const origin of hosts) {
+                // Only accept bare origins like "https://example.com"
+                if (typeof origin === 'string' && /^https?:\/\/[^/]+$/.test(origin)) {
+                    this.allowedOrigins.add(origin);
+                }
+            }
+        } catch {
+            // Offline, timed out, or not running on the platform CDN: keep the defaults.
+        }
     }
 
     // ---------- Standalone mock mode ----------
