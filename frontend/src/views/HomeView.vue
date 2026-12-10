@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import apiClient from '../api/client';
 import heroImg from '../assets/hero.png';
+import GameCard from '../components/GameCard.vue';
 
 const featuredGames = ref([]);
 const loading = ref(true);
@@ -117,81 +118,22 @@ onMounted(async () => {
       </div>
 
       <div v-else class="games-grid">
-        <div v-for="game in featuredGames" :key="game.id" class="card game-card">
-          <div class="game-card-body">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-              <h3 class="mb-0">{{ game.title }}</h3>
-              <span class="badge-ratio">{{ game.aspect_ratio || '16:9' }}</span>
-            </div>
-            <p class="game-desc">{{ game.short_description || 'Instant browser game.' }}</p>
-            <div class="game-footer">
-              <span class="text-muted small">By {{ game.developer?.username || 'Creator' }}</span>
-              <RouterLink :to="`/games/${game.slug}`" class="btn btn-primary btn-sm">
-                Play Now
-              </RouterLink>
-            </div>
-          </div>
-        </div>
+        <GameCard v-for="game in featuredGames" :key="game.id" :game="game" />
       </div>
     </section>
   </div>
 </template>
 
 <style scoped>
-.home-container {
-  max-width: 1200px;
-  margin: 0 auto;
-}
+  .home-container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
 
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin-bottom: 2rem;
-}
-
-.games-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 1.5rem;
-}
-
-.game-card {
-  transition: transform 0.15s ease, border-color 0.15s ease;
-}
-
-.game-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--accent);
-}
-
-.game-card-body {
-  padding: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.game-desc {
-  flex-grow: 1;
-  font-size: 0.9rem;
-  line-height: 1.5;
-  margin-bottom: 1.25rem;
-}
-
-.game-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.badge-ratio {
-  font-size: 0.75rem;
-  padding: 0.2rem 0.5rem;
-  background: var(--surface-raised);
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-}
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 2rem;
+  }
 </style>
