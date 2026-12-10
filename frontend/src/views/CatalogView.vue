@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, RouterLink } from 'vue-router';
 import apiClient from '../api/client';
+import GameCard from '../components/GameCard.vue';
 import { GAME_CATEGORIES } from '../constants/categories';
 
 const route = useRoute();
@@ -128,103 +129,39 @@ onMounted(loadGames);
 
     <!-- 4. Games Grid -->
     <div v-else class="games-grid">
-      <div v-for="game in filteredGames" :key="game.id" class="card game-card">
-        <img v-if="game.thumbnail_url" :src="game.thumbnail_url" :alt="game.title" class="game-thumb" loading="lazy" />
-        <div class="game-card-body">
-          <div class="d-flex justify-content-between align-items-start mb-2">
-            <h3 class="mb-0">{{ game.title }}</h3>
-            <span class="badge-ratio">{{ game.aspect_ratio || '16:9' }}</span>
-          </div>
-          <p class="game-desc">{{ game.short_description || 'Instant browser game.' }}</p>
-          <div class="game-footer">
-            <span class="text-muted small">By {{ game.developer?.username || 'Creator' }}</span>
-            <RouterLink :to="`/games/${game.slug}`" class="btn btn-primary btn-sm">
-              Play Now
-            </RouterLink>
-          </div>
-        </div>
-      </div>
+      <GameCard v-for="game in filteredGames" :key="game.id" :game="game" />
     </div>
   </div>
 </template>
 
 <style scoped>
-.catalog-view {
-  max-width: 1200px;
-  margin: 0 auto;
-}
+  .catalog-view {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
 
-.catalog-title {
-  font-size: 2.25rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
+  .catalog-title {
+    font-size: 2.25rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
 
-.empty-card {
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
+  .empty-card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
 
-.empty-icon-box {
-  width: 54px;
-  height: 54px;
-  margin: 0 auto;
-  border-radius: 14px;
-  background: rgba(2, 132, 199, 0.12);
-  color: var(--accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.6rem;
-}
-
-.games-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 1.5rem;
-}
-
-.game-card {
-  overflow: hidden; 
-}
-
-.game-thumb { 
-  width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; 
-}
-
-.game-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--accent);
-}
-
-.game-card-body {
-  padding: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.game-desc {
-  flex-grow: 1;
-  font-size: 0.9rem;
-  line-height: 1.5;
-  margin-bottom: 1.25rem;
-}
-
-.game-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.badge-ratio {
-  font-size: 0.75rem;
-  padding: 0.2rem 0.5rem;
-  background: var(--surface-raised);
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-}
+  .empty-icon-box {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto;
+    border-radius: 14px;
+    background: rgba(2, 132, 199, 0.12);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+  }
 </style>
