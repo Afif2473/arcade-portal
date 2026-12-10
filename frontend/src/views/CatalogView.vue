@@ -2,20 +2,14 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, RouterLink } from 'vue-router';
 import apiClient from '../api/client';
+import { GAME_CATEGORIES } from '../constants/categories';
 
 const route = useRoute();
 const games = ref([]);
 const loading = ref(true);
 const fetchError = ref(null);
 
-const categories = [
-  { name: 'All Games', slug: 'all' },
-  { name: 'Action', slug: 'action' },
-  { name: 'Arcade', slug: 'arcade' },
-  { name: 'Puzzle', slug: 'puzzle' },
-  { name: 'Retro', slug: 'retro' },
-  { name: 'Strategy', slug: 'strategy' },
-];
+const categories = [{ name: 'All Games', slug: 'all' }, ...GAME_CATEGORIES];
 
 const currentCategory = computed(() => {
   const slug = route.query.category;
@@ -141,6 +135,7 @@ onMounted(loadGames);
             <span class="badge-ratio">{{ game.aspect_ratio || '16:9' }}</span>
           </div>
           <p class="game-desc">{{ game.short_description || 'Instant browser game.' }}</p>
+          <img v-if="game.thumbnail_url" :src="game.thumbnail_url" :alt="game.title" class="game-thumb" loading="lazy" />
           <div class="game-footer">
             <span class="text-muted small">By {{ game.developer?.username || 'Creator' }}</span>
             <RouterLink :to="`/games/${game.slug}`" class="btn btn-primary btn-sm">
@@ -191,7 +186,11 @@ onMounted(loadGames);
 }
 
 .game-card {
-  transition: transform 0.15s ease, border-color 0.15s ease;
+  overflow: hidden; 
+}
+
+.game-thumb { 
+  width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; 
 }
 
 .game-card:hover {

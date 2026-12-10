@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
+import { GAME_CATEGORIES } from '../constants/categories';
 
 const authStore = useAuthStore();
 const route = useRoute();
@@ -9,14 +10,7 @@ const router = useRouter();
 
 const isGamesOpen = ref(true);
 
-const categories = [
-  { name: 'All Games', slug: 'all' },
-  { name: 'Action', slug: 'action' },
-  { name: 'Arcade', slug: 'arcade' },
-  { name: 'Puzzle', slug: 'puzzle' },
-  { name: 'Retro', slug: 'retro' },
-  { name: 'Strategy', slug: 'strategy' },
-];
+const categories = [{ name: 'All Games', slug: 'all' }, ...GAME_CATEGORIES];
 
 function handleGamesClick() {
   isGamesOpen.value = !isGamesOpen.value;
