@@ -5,6 +5,7 @@ import apiClient from '../api/client';
 import { useAuthStore } from '../stores/auth';
 import AuthModal from '../components/AuthModal.vue';
 import heroImg from '../assets/hero.png';
+import { GAME_CATEGORIES } from '../constants/categories';
 
 const authStore = useAuthStore();
 const games = ref([]);
@@ -71,12 +72,10 @@ const selectedFile = ref({});
 const isCreateModalOpen = ref(false);
 const createLoading = ref(false);
 const createError = ref('');
-const newGame = ref({
-  title: '',
-  slug: '',
-  short_description: '',
-  aspect_ratio: '16:9',
-});
+const emptyGame = () => ({ title: '', slug: '', short_description: '', aspect_ratio: '16:9', category: '' });
+const newGame = ref(emptyGame());
+const thumbnailFile = ref(null);
+const thumbnailPreview = ref(null);
 
 function autoSlug() {
   newGame.value.slug = newGame.value.title
@@ -85,13 +84,26 @@ function autoSlug() {
     .replace(/(^-|-$)/g, '');
 }
 
+function onThumbnailSelected(e) {
+  const file = e.target.files[0] || null;
+  thumbnailFile.value = file;
+  if (thumbnailPreview.value) URL.revokeObjectURL(thumbnailPreview.value);
+  thumbnailPreview.value = file ? URL.createObjectURL(file) : null;
+}
+
 async function handleCreateGame() {
   createError.value = '';
   createLoading.value = true;
+  const fd = new FormData();
+  Object.entries(newGame.value).forEach(([k, v]) => v && fd.append(k, v));
+  if (thumbnailFile.value) fd.append('thumbnail', thumbnailFile.value);
   try {
-    await apiClient.post('/developer/games', newGame.value);
-    isCreateModalOpen.value = false;
-    newGame.value = { title: '', slug: '', short_description: '', aspect_ratio: '16:9' };
+    await apiClient.post('/developer/games', fd, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  isCreateModalOpen.value = false;
+  newGame.value = emptyGame();
+  onThumbnailSelected({ target: { files: [] } }); // clears file + preview
     await fetchMyGames();
   } catch (err) {
     createError.value = err.response?.data?.errors
@@ -489,6 +501,20 @@ onMounted(fetchMyGames);
               </div>
 
               <div class="mb-3">
+                <label class="form-label small text-muted">Category</label>
+                <select v-model="newGame.category" class="form-select" required>
+                  <option value="" disabled>Select a category</option>
+                  <option v-for="c in GAME_CATEGORIES" :key="c.slug" :value="c.slug">{{ c.name }}</option>
+                </select>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label small text-muted">Thumbnail <span class="opacity-75">(16:9, max 2 MB)</span></label>
+                <input type="file" class="form-control" accept="image/png,image/jpeg,image/webp" @change="onThumbnailSelected" />
+                <img v-if="thumbnailPreview" :src="thumbnailPreview" alt="" class="thumb-preview mt-2" />
+              </div>
+
+              <div class="mb-3">
                 <label class="form-label small text-muted">Slug</label>
                 <input v-model="newGame.slug" type="text" class="form-control" placeholder="game-slug" required />
               </div>
@@ -532,6 +558,9 @@ onMounted(fetchMyGames);
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+}
+.thumb-preview { 
+  width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; border: 1px solid var(--border);
 }
 
 .game-manage-card {

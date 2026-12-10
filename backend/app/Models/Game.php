@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 
 class Game extends Model
 {
@@ -15,6 +16,7 @@ class Game extends Model
         'slug',
         'title',
         'short_description',
+        'category',
         'description',
         'thumbnail_path',
         'aspect_ratio',
@@ -23,6 +25,15 @@ class Game extends Model
         'active_version_id',
         'published_at',
     ];
+
+    protected $appends = ['thumbnail_url'];
+
+    protected function thumbnailUrl(): Attribute
+    {
+        return Attribute::get(fn () => $this->thumbnail_path
+            ? rtrim(config('filesystems.game_cdn_url'), '/') . '/' . $this->thumbnail_path
+            : null);
+    }
 
     protected function casts(): array
     {

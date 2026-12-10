@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Models\Game;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 class DeveloperGameTest extends TestCase
 {
@@ -20,6 +22,7 @@ class DeveloperGameTest extends TestCase
             'slug' => 'galactic-invaders',
             'short_description' => 'A retro arcade shooter',
             'aspect_ratio' => '16:9',
+            'category' => 'action',
         ]);
 
         $response->assertStatus(201)
@@ -61,5 +64,33 @@ class DeveloperGameTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['slug']);
+    }
+
+    public function test_developer_can_register_game_with_category_and_thumbnail(): void
+    {
+        Storage::fake(config('filesystems.game_assets_disk'));
+        $dev = User::factory()->create(['role' => 'developer']);
+
+        $res = $this->actingAs($dev)->postJson('/api/developer/games', [
+            'title' => 'Thumb Game',
+            'slug' => 'thumb-game',
+            'category' => 'puzzle',
+            'thumbnail' => UploadedFile::fake()->createWithContent(
+                'cover.png',
+                base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=')
+            ),
+        ]);
+
+        $res->assertCreated()->assertJsonPath('game.category', 'puzzle');
+        Storage::disk(config('filesystems.game_assets_disk'))
+            ->assertExists($res->json('game.thumbnail_path'));
+    }
+
+    public function test_register_rejects_unknown_category(): void
+    {
+        $dev = User::factory()->create(['role' => 'developer']);
+        $this->actingAs($dev)->postJson('/api/developer/games', [
+            'title' => 'X', 'slug' => 'x', 'category' => 'nope',
+        ])->assertJsonValidationErrors('category');
     }
 }

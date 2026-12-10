@@ -8,6 +8,7 @@ use App\Http\Requests\UploadGameZipRequest;
 use App\Models\Game;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class DeveloperGameController extends Controller
 {
@@ -39,7 +40,17 @@ class DeveloperGameController extends Controller
             'description' => ['nullable', 'string'],
             'aspect_ratio' => ['nullable', 'in:16:9,4:3,9:16'],
             'score_sort' => ['nullable', 'in:desc,asc'],
+            'category'  => ['required', Rule::in(config('games.categories'))],
+            'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
+
+        $thumbnailPath = $request->hasFile('thumbnail')
+            ? $request->file('thumbnail')->store(
+                "games/{$validated['slug']}/thumbnail",
+                config('filesystems.game_assets_disk')
+              )
+            : null;
+
         $game = Game::create([
             'developer_id' => $request->user()->id,
             'title' => $validated['title'],
@@ -49,6 +60,8 @@ class DeveloperGameController extends Controller
             'aspect_ratio' => $validated['aspect_ratio'] ?? '16:9',
             'score_sort' => $validated['score_sort'] ?? 'desc',
             'status' => 'draft',
+            'category'       => $validated['category'],
+            'thumbnail_path' => $thumbnailPath,
         ]);
         return response()->json([
             'message' => 'Game registered successfully.',
