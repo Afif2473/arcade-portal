@@ -43,8 +43,10 @@ export declare class PlatformError extends Error {
     readonly status?: number | undefined;
     constructor(code: PlatformErrorCode, message: string, status?: number | undefined);
 }
+/** Official Arcade portal origins. Always trusted, so games work without configuration. */
+export declare const DEFAULT_HOST_ORIGINS: readonly string[];
 export interface PlatformSDKOptions {
-    allowedHostOrigins: string[];
+    allowedHostOrigins?: string[];
     timeoutMs?: number;
     debug?: boolean;
     onLog?: (direction: 'out' | 'in', message: PlatformMessage) => void;
@@ -75,6 +77,11 @@ export declare class PlatformSDK {
     private validateSlot;
     private log;
     private mockLog;
+    /**
+     * Adds the platform's current portal origins from the CDN the game is served from.
+     * Never throws: if the file is missing or slow, the built-in defaults still apply.
+     */
+    private loadTrustedHosts;
     private mockScore;
     private mockSave;
     private mockLoad;
