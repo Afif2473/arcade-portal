@@ -1,9 +1,10 @@
 <script setup>
 import { ref, onMounted } from 'vue';
-import { useRoute, RouterLink } from 'vue-router';
+import { useRoute, useRouter, RouterLink } from 'vue-router';
 import apiClient from '../api/client';
 
 const route = useRoute();
+const router = useRouter();
 
 const token = ref('');
 const email = ref('');
@@ -20,6 +21,8 @@ onMounted(() => {
   if (!token.value || !email.value) {
     errorMessage.value = 'Invalid or expired password reset link.';
   }
+  // Keep the reset token and email out of the address bar and browser history
+  router.replace({ name: 'reset-password' });
 });
 
 async function handleReset() {

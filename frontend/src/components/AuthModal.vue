@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useAuthStore } from '../stores/auth';
 import apiClient from '../api/client';
 
@@ -29,6 +29,19 @@ function switchMode(newMode) {
   successMessage.value = '';
   passwordConfirmation.value = '';
 }
+
+// This component stays mounted while hidden, so wipe what was typed when it closes.
+// Otherwise the next person to open it finds the last user's password filled in.
+watch(() => props.isOpen, (open) => {
+  if (open) return;
+  for (const field of [loginField, password, passwordConfirmation, username, email]) {
+    field.value = '';
+  }
+  mode.value = 'login';
+  role.value = 'player';
+  errorMessage.value = '';
+  successMessage.value = '';
+});
 
 async function handleSubmit() {
   errorMessage.value = '';
@@ -161,6 +174,7 @@ async function handleSubmit() {
                 <input
                   v-model="loginField"
                   type="text"
+                  autocomplete="username"
                   class="form-control"
                   placeholder="Enter your username or email"
                   required
@@ -185,6 +199,7 @@ async function handleSubmit() {
                 <input
                   v-model="password"
                   type="password"
+                  :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"
                   class="form-control"
                   placeholder="Enter your password"
                   required
@@ -195,6 +210,7 @@ async function handleSubmit() {
                 <input
                   v-model="passwordConfirmation"
                   type="password"
+                  autocomplete="new-password"
                   class="form-control"
                   placeholder="Confirm your password"
                   required
