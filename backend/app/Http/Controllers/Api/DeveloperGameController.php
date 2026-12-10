@@ -9,6 +9,7 @@ use App\Models\Game;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Storage;
 
 class DeveloperGameController extends Controller
 {
@@ -100,7 +101,7 @@ class DeveloperGameController extends Controller
     /**
      * Update game metadata or lifecycle status (draft, sandbox, published)
      */
-    public function updateStatus(Request $request, string $slug): JsonResponse
+    public function update(Request $request, string $slug): JsonResponse
     {
         $game = Game::where('slug', $slug)->firstOrFail();
 
@@ -109,14 +110,30 @@ class DeveloperGameController extends Controller
         }
 
         $validated = $request->validate([
-            'status' => ['required', 'in:draft,sandbox,published'],
-            'aspect_ratio' => ['sometimes', 'in:16:9,4:3,9:16'],
-            'title' => ['sometimes', 'string', 'max:128'],
+            'status'            => ['sometimes', 'in:draft,sandbox,published'],
+            'title'             => ['sometimes', 'required', 'string', 'max:128'],
+            'slug'              => ['sometimes', 'required', 'string', 'max:64', 'regex:/^[a-z0-9\-]+$/',
+                                    Rule::unique('games', 'slug')->ignore($game->id)],
             'short_description' => ['sometimes', 'nullable', 'string', 'max:280'],
-            'description' => ['sometimes', 'nullable', 'string'],
+            'description'       => ['sometimes', 'nullable', 'string'],
+            'aspect_ratio'      => ['sometimes', 'in:16:9,4:3,9:16'],
+            'category'          => ['sometimes', 'required', Rule::in(config('games.categories'))],
+            'thumbnail'         => ['sometimes', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
-        if (isset($validated['status']) && $validated['status'] === 'published' && ! $game->published_at) {
+        if ($request->hasFile('thumbnail')) {
+            $disk = config('filesystems.game_assets_disk');
+            $slugForPath = $validated['slug'] ?? $game->slug;
+            $validated['thumbnail_path'] = $request->file('thumbnail')
+                ->store("games/{$slugForPath}/thumbnail", $disk);
+
+            if ($game->thumbnail_path) {
+                Storage::disk($disk)->delete($game->thumbnail_path); // don't leave orphans in S3
+            }
+        }
+        unset($validated['thumbnail']);
+
+        if (($validated['status'] ?? null) === 'published' && ! $game->published_at) {
             $validated['published_at'] = now();
         }
 

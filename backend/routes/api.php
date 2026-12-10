@@ -16,6 +16,7 @@ Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/login', [AuthController::class, 'login']);
 Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
 Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
+Route::post('/auth/google', [AuthController::class, 'google'])->middleware('throttle:10,1');
 
 // Authenticated player routes (Sanctum)
 Route::middleware('auth:sanctum')->group(function () {
@@ -27,7 +28,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/games', [DeveloperGameController::class, 'store']);
         Route::get('/games', [DeveloperGameController::class, 'index']);
         Route::post('/games/{slug}/upload', [DeveloperGameController::class, 'uploadBundle']);
-        Route::patch('/games/{slug}', [DeveloperGameController::class, 'updateStatus']);
+        Route::patch('/games/{slug}', [DeveloperGameController::class, 'update']);
     });
 
     // Score submission with rate limiter (10 per minute)

@@ -93,4 +93,85 @@ class DeveloperGameTest extends TestCase
             'title' => 'X', 'slug' => 'x', 'category' => 'nope',
         ])->assertJsonValidationErrors('category');
     }
+
+    private function makeGame(User $dev, array $attrs = []): Game
+    {
+        return Game::create(array_merge([
+            'developer_id' => $dev->id,
+            'title' => 'Original',
+            'slug' => 'original',
+            'category' => 'action',
+            'aspect_ratio' => '16:9',
+            'status' => 'draft',
+        ], $attrs));
+    }
+
+    private function fakePng(): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent('cover.png', base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
+        ));
+    }
+
+    public function test_owner_can_edit_all_metadata(): void
+    {
+        $dev = User::factory()->create(['role' => 'developer']);
+        $this->makeGame($dev);
+
+        $this->actingAs($dev, 'sanctum')->patchJson('/api/developer/games/original', [
+            'title' => 'Renamed',
+            'slug' => 'renamed',
+            'short_description' => 'New tagline',
+            'aspect_ratio' => '4:3',
+            'category' => 'puzzle',
+        ])->assertOk()
+        ->assertJsonPath('game.slug', 'renamed')
+        ->assertJsonPath('game.category', 'puzzle')
+        ->assertJsonPath('game.aspect_ratio', '4:3');
+    }
+
+    public function test_replacing_thumbnail_deletes_the_old_file(): void
+    {
+        $disk = Storage::fake(config('filesystems.game_assets_disk'));
+        $dev = User::factory()->create(['role' => 'developer']);
+        $disk->put('games/original/thumbnail/old.png', 'x');
+        $this->makeGame($dev, ['thumbnail_path' => 'games/original/thumbnail/old.png']);
+
+        // Same request shape as the frontend: multipart POST with _method=PATCH
+        $res = $this->actingAs($dev, 'sanctum')->post('/api/developer/games/original', [
+            '_method' => 'PATCH',
+            'thumbnail' => $this->fakePng(),
+        ], ['Accept' => 'application/json']);
+
+        $res->assertOk();
+        $disk->assertMissing('games/original/thumbnail/old.png');
+        $disk->assertExists($res->json('game.thumbnail_path'));
+    }
+
+    public function test_edit_rejects_slug_taken_by_another_game(): void
+    {
+        $dev = User::factory()->create(['role' => 'developer']);
+        $this->makeGame($dev);
+        $this->makeGame($dev, ['slug' => 'taken', 'title' => 'Other']);
+
+        $this->actingAs($dev, 'sanctum')
+            ->patchJson('/api/developer/games/original', ['slug' => 'taken'])
+            ->assertJsonValidationErrors('slug');
+
+        // Re-sending its own slug is fine
+        $this->actingAs($dev, 'sanctum')
+            ->patchJson('/api/developer/games/original', ['slug' => 'original'])
+            ->assertOk();
+    }
+
+    public function test_other_developer_cannot_edit_game(): void
+    {
+        $owner = User::factory()->create(['role' => 'developer']);
+        $other = User::factory()->create(['role' => 'developer']);
+        $this->makeGame($owner);
+
+        $this->actingAs($other, 'sanctum')
+            ->patchJson('/api/developer/games/original', ['title' => 'Hijacked'])
+            ->assertForbidden();
+    }
 }
