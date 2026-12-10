@@ -24,6 +24,11 @@
   --radius: 10px;
   --radius-lg: 16px;
   --radius-pill: 9999px;
+
+  --sp-8: 0.5rem;
+  --sp-16: 1rem;
+  --sp-24: 1.5rem;
+  --fs-13: 0.8125rem;
 }
 
 /* Resets */

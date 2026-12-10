@@ -3,6 +3,11 @@ import { ref, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import apiClient from '../api/client';
 import { useGameBridge } from '../composables/useGameBridge';
+import { GAME_CATEGORIES } from '../constants/categories';
+
+const categoryName = computed(() =>
+  GAME_CATEGORIES.find((c) => c.slug === game.value?.category)?.name
+);
 
 const route = useRoute();
 const slug = route.params.slug;
@@ -119,46 +124,44 @@ onMounted(() => {
 
     <!-- Details & Leaderboard -->
     <div class="game-info-grid">
-      <!-- Description -->
-      <div class="card p-16">
-        <h2>About</h2>
-        <p class="muted">
+      <section class="card info-card">
+        <h2 class="info-title">About</h2>
+        <div class="info-meta">
+          <span class="text-muted small">By {{ game.developer?.username || 'Creator' }}</span>
+          <span v-if="categoryName" class="badge-category">{{ categoryName }}</span>
+        </div>
+        <p class="info-text">
           {{ game.description || game.short_description || 'No description provided.' }}
         </p>
-      </div>
+      </section>
 
-      <!-- Leaderboard -->
-      <div class="card p-16">
-        <h2>Leaderboard</h2>
-
-        <div v-if="leaderboard.length === 0" class="empty-state">
-          No scores yet.
+      <section class="card info-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="info-title mb-0">Leaderboard</h2>
+          <span v-if="leaderboard.length" class="text-muted small">Top {{ leaderboard.length }}</span>
         </div>
 
-        <table v-else class="table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Player</th>
-              <th style="text-align: right;">Score</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(entry, index) in leaderboard" :key="entry.user.id">
-              <td class="muted">{{ index + 1 }}</td>
-              <td>{{ entry.user.username }}</td>
-              <td style="text-align: right; font-weight: 600;">{{ entry.best_score.toLocaleString() }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        <div v-if="leaderboard.length === 0" class="lb-empty">
+          <i class="bi bi-trophy"></i>
+          <p class="mb-0">No scores yet. Be the first!</p>
+        </div>
+
+        <ol v-else class="lb-list">
+          <li v-for="(entry, index) in leaderboard" :key="entry.user.id" class="lb-row">
+            <span class="lb-rank" :class="`lb-rank-${index + 1}`">{{ index + 1 }}</span>
+            <span class="lb-name">{{ entry.user.username }}</span>
+            <span class="lb-score">{{ entry.best_score.toLocaleString() }}</span>
+          </li>
+        </ol>
+      </section>
     </div>
   </div>
 </template>
 
 <style scoped>
 .game-view {
-  max-width: 960px;
+  max-width: 1000px;
+  margin: 0 auto;
 }
 
 .game-header {
@@ -190,8 +193,105 @@ onMounted(() => {
 
 .game-info-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--sp-16);
+  grid-template-columns: 3fr 2fr;   /* About wider, Leaderboard narrower */
+  gap: 1rem;
+  align-items: start;               /* cards don't stretch to equal height */
+}
+
+.info-card {
+  padding: 1.5rem !important;
+}
+
+.info-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 0.75rem;
+}
+
+.info-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.badge-category {
+  background: var(--accent-light);
+  color: #38bdf8;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-pill);
+}
+
+.info-text {
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin: 0;
+  white-space: pre-line;            /* keep the developer's line breaks */
+}
+
+.lb-empty {
+  text-align: center;
+  padding: 1.5rem 0;
+  color: var(--text-muted);
+}
+
+.lb-empty i {
+  display: block;
+  font-size: 1.75rem;
+  margin-bottom: 0.5rem;
+  color: var(--text-subtle);
+}
+
+.lb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.lb-row:last-child {
+  border-bottom: none;
+}
+
+.lb-rank {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--surface-raised);
+  color: var(--text-muted);
+}
+
+.lb-rank-1 { background: rgba(234, 179, 8, 0.15);   color: #facc15; }
+.lb-rank-2 { background: rgba(203, 213, 225, 0.12); color: #cbd5e1; }
+.lb-rank-3 { background: rgba(217, 119, 6, 0.15);   color: #f59e0b; }
+
+.lb-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-score {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;   /* digits line up */
 }
 
 .p-16 {
