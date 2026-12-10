@@ -20,7 +20,7 @@ class SubmitGameScoreAction
                 'game_version_id' => $game->active_version_id,
                 'score' => $scoreValue,
                 'metadata' => $metadata,
-                'ip_hash' => $ipAddress ? hash('sha256', $ipAddress) : null,
+                'ip_hash' => $ipAddress ? hash_hmac('sha256', $ipAddress, config('app.key')) : null,
                 'created_at' => now(),
             ]);
 

@@ -12,10 +12,10 @@ use App\Http\Controllers\Api\AuthController;
 Route::get('/games', [GameCatalogController::class, 'index']);
 Route::get('/games/{slug}', [GameCatalogController::class, 'show']);
 Route::get('/games/{slug}/leaderboard', [GameScoreController::class, 'leaderboard']);
-Route::post('/auth/register', [AuthController::class, 'register']);
-Route::post('/auth/login', [AuthController::class, 'login']);
-Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
-Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
+Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:register');
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:password-reset');
+Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:password-reset');
 Route::post('/auth/google', [AuthController::class, 'google'])->middleware('throttle:10,1');
 
 // Authenticated player routes (Sanctum)

@@ -1,14 +1,29 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import apiClient from '../api/client';
+import apiClient, { tokenStorage } from '../api/client';
 
 export const useAuthStore = defineStore('auth', () => {
     const user = ref(null);
-    const token = ref(localStorage.getItem('game_portal_token') || null);
+    const token = ref(tokenStorage.get());
 
     const isAuthenticated = computed(() => !!token.value);
     const isDeveloper = computed(() => user.value?.role === 'developer' || user.value?.role === 'admin');
     const isAdmin = computed(() => user.value?.role === 'admin');
+
+    function startSession(data) {
+        token.value = data.token;
+        user.value = data.user;
+        tokenStorage.set(data.token);
+        return user.value;
+    }
+
+    function clearSession() {
+        token.value = null;
+        user.value = null;
+        tokenStorage.clear();
+    }
+
+    window.addEventListener('auth:expired', clearSession);
 
     async function fetchUser() {
         if (!token.value) {
@@ -31,10 +46,7 @@ export const useAuthStore = defineStore('auth', () => {
             password: password
         });
 
-        token.value = response.data.token;
-        user.value = response.data.user;
-        localStorage.setItem('game_portal_token', token.value);
-        return user.value;
+        return startSession(response.data);
     }
 
     async function register(username, email, password, role = 'player') {
@@ -45,10 +57,7 @@ export const useAuthStore = defineStore('auth', () => {
             role
         });
 
-        token.value = response.data.token;
-        user.value = response.data.user;
-        localStorage.setItem('game_portal_token', token.value);
-        return user.value;
+        return startSession(response.data);
     }
 
     async function logout() {
@@ -59,9 +68,7 @@ export const useAuthStore = defineStore('auth', () => {
         } catch (err) {
             // Ignore failure on server logout
         } finally {
-            token.value = null;
-            user.value = null;
-            localStorage.removeItem('game_portal_token');
+            clearSession();
         }
     }
 

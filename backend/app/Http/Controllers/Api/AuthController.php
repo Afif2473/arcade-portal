@@ -22,7 +22,7 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'username' => ['required', 'string', 'max:32', 'unique:users,username', 'regex:/^[a-zA-Z0-9_\-]+$/'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'string', 'email:rfc,filter', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
             'role' => ['nullable', 'string', 'in:player,developer'],
         ]);
@@ -120,7 +120,12 @@ class AuthController extends Controller
             function (User $user, string $password) {
                 $user->password = Hash::make($password);
                 $user->setRememberToken(Str::random(60));
+                // The reset link was delivered to this address, so it is verified
+                $user->email_verified_at ??= now();
                 $user->save();
+
+                // Sign out every device: a reset often means the account was compromised
+                $user->tokens()->delete();
 
                 event(new PasswordReset($user));
             }

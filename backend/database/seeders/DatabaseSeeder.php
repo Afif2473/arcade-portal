@@ -6,11 +6,17 @@ use App\Models\Game;
 use App\Models\GameVersion;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // These accounts have a password that is public in this repository
+        if (app()->isProduction()) {
+            throw new RuntimeException('Refusing to seed demo accounts in production.');
+        }
+
         // 1. Create a developer user
         $developer = User::create([
             'username' => 'testdev',

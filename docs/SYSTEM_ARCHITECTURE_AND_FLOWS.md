@@ -10,7 +10,7 @@
 The Arcade Portal is architected around a strict **separation of concerns** between three distinct execution domains:
 1. **The Game Sandbox (Untrusted Client)**: HTML5/JS/WASM games running inside a locked-down `<iframe>`, completely isolated from direct database access or authorization tokens.
 2. **The Portal Frontend (Trusted Single-Page Application)**: Vue 3 + Pinia + Bootstrap 5 SPA responsible for user session management, catalog browsing, developer dashboard, and the secure postMessage relay bridge.
-3. **The Backend & Storage Infrastructure (Authoritative Core)**: Laravel 11 REST API, MySQL 8.0, AWS S3 private storage, and AWS CloudFront CDN.
+3. **The Backend & Storage Infrastructure (Authoritative Core)**: Laravel 12 REST API, MySQL 8.0, AWS S3 private storage, and AWS CloudFront CDN.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
@@ -39,7 +39,7 @@ The Arcade Portal is architected around a strict **separation of concerns** betw
 │                                           │                                            │
 │                                           ▼                                            │
 │   ┌────────────────────────────────────────────────────────────────────────────────┐   │
-│   │   Laravel 11 Backend API (PHP 8.3 FPM)                                         │   │
+│   │   Laravel 12 Backend API (PHP 8.3 FPM)                                         │   │
 │   │   - FormRequest Validation & Rate Limiters (Throttle middleware)               │   │
 │   │   - Action-Domain Architecture (ProcessGameZipUploadAction)                   │   │
 │   │   - Laravel Sanctum Token Authentication & RBAC (Player / Developer / Admin)   │   │
@@ -116,7 +116,7 @@ sequenceDiagram
     API->>Mail: Dispatch WelcomeNotification
     API->>DB: INSERT personal_access_tokens
     API-->>Modal: Return { user, token }
-    Modal->>Modal: localStorage.setItem('game_portal_token')
+    Modal->>Modal: sessionStorage.setItem('game_portal_token')
 
     %% Forgot Password
     Note over Player,Reset: Phase B: Password Recovery Flow

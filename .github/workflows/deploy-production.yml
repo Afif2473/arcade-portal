@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: production-deploy
   cancel-in-progress: false
@@ -73,14 +76,20 @@ jobs:
     if: github.ref == 'refs/heads/main'
     steps:
       - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.0.3
         with:
           host: '54.206.111.184'
           username: ubuntu
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
+            set -e # stop on the first failed step instead of reporting success
             echo "Starting automated deployment on EC2..."
             cd /var/www/web-platform
+
+            # Git and Composer (ubuntu) and PHP-FPM (www-data) both write to these folders
+            sudo chown -R ubuntu:www-data backend/storage backend/bootstrap/cache
+            sudo chmod -R ug+rwX backend/storage backend/bootstrap/cache
+            sudo find backend/storage backend/bootstrap/cache -type d -exec chmod g+s {} +
 
             # 1. Pull latest Code
             git fetch origin main
