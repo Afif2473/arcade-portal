@@ -4,4 +4,5 @@ export const GAME_CATEGORIES = [
     { name: 'Puzzle', slug: 'puzzle' },
     { name: 'Retro', slug: 'retro' },
     { name: 'Strategy', slug: 'strategy' },
+    { name: 'MOTRIX', slug: 'motrix' },
 ];
