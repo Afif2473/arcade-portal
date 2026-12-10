@@ -129,13 +129,13 @@ onMounted(loadGames);
     <!-- 4. Games Grid -->
     <div v-else class="games-grid">
       <div v-for="game in filteredGames" :key="game.id" class="card game-card">
+        <img v-if="game.thumbnail_url" :src="game.thumbnail_url" :alt="game.title" class="game-thumb" loading="lazy" />
         <div class="game-card-body">
           <div class="d-flex justify-content-between align-items-start mb-2">
             <h3 class="mb-0">{{ game.title }}</h3>
             <span class="badge-ratio">{{ game.aspect_ratio || '16:9' }}</span>
           </div>
           <p class="game-desc">{{ game.short_description || 'Instant browser game.' }}</p>
-          <img v-if="game.thumbnail_url" :src="game.thumbnail_url" :alt="game.title" class="game-thumb" loading="lazy" />
           <div class="game-footer">
             <span class="text-muted small">By {{ game.developer?.username || 'Creator' }}</span>
             <RouterLink :to="`/games/${game.slug}`" class="btn btn-primary btn-sm">
