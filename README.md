@@ -1,6 +1,6 @@
 # 🕹️ Arcade Portal — Web Game Distribution & Cloud Platform
 
-[![Laravel 11](https://img.shields.io/badge/Laravel-11-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
+[![Laravel 12](https://img.shields.io/badge/Laravel-12-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
 [![Vue 3](https://img.shields.io/badge/Vue-3-4FC08D?style=for-the-badge&logo=vue.js&logoColor=white)](https://vuejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Bootstrap 5](https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white)](https://getbootstrap.com)
@@ -8,7 +8,7 @@
 [![GitHub Actions CI/CD](https://img.shields.io/badge/CI%2FCD-PR%20Gate%20%2B%20Auto%20Deploy-2088FF?style=for-the-badge&logo=github-actions&logoColor=white)](https://github.com/features/actions)
 [![SSL / HTTPS](https://img.shields.io/badge/SSL-Let's%20Encrypt%20Auto--Renew-003A70?style=for-the-badge&logo=letsencrypt&logoColor=white)](https://letsencrypt.org)
 
-A production-ready, cloud-native **Web Game Distribution and Portal Platform** (itch.io / Kongregate style) built with **Laravel 11**, **Vue 3**, a zero-dependency **TypeScript Client SDK**, **AWS CloudFront/S3** asset infrastructure, and automated **GitHub Actions CI/CD** deploying to AWS EC2.
+A production-ready, cloud-native **Web Game Distribution and Portal Platform** (itch.io / Kongregate style) built with **Laravel 12**, **Vue 3**, a zero-dependency **TypeScript Client SDK**, **AWS CloudFront/S3** asset infrastructure, and automated **GitHub Actions CI/CD** deploying to AWS EC2.
 
 🌐 **Live Production Portal:** [https://arcadeportal.duckdns.org](https://arcadeportal.duckdns.org)
 
@@ -36,7 +36,7 @@ The platform uses a strict **Two-Party Sandboxed Architecture**:
                 │ HTTPS REST API (/api/...)
                 ▼
 ┌─────────────────────────────────┐
-│     Laravel 11 Backend API      │
+│     Laravel 12 Backend API      │
 │  - FormRequest Validation       │
 │  - Dedicated Action Classes     │
 │  - MySQL 8.0 (Composite Indexes)│
@@ -53,7 +53,7 @@ The platform uses a strict **Two-Party Sandboxed Architecture**:
 
 1. **Sandboxed Game Client**: Web games run inside an isolated `<iframe>` served from CloudFront CDN with strict capabilities (`allow-scripts`, `allow-pointer-lock`). Games **never** hold database credentials or access tokens.
 2. **Parent Host Portal**: The Vue 3 Single Page Application validates origin security, manages user sessions via Pinia and Laravel Sanctum, and translates SDK requests into backend API calls.
-3. **Authoritative Backend**: Laravel 11 services handle atomic score ranking calculations and cloud save slots with optimistic concurrency.
+3. **Authoritative Backend**: Laravel 12 services handle atomic score ranking calculations and cloud save slots with optimistic concurrency.
 4. **Cloud-Native Storage**: Game releases are stored under versioned, immutable prefixes (`games/{slug}/v{version}/`) on AWS S3, delivered globally via CloudFront with **Origin Access Control (OAC)**.
 5. **Production Infrastructure**: AWS EC2 instance running Ubuntu 24.04, Nginx reverse proxy, PHP 8.3 FPM, MySQL 8.0, and automated Let's Encrypt SSL.
 
@@ -62,7 +62,7 @@ The platform uses a strict **Two-Party Sandboxed Architecture**:
 ## 🚀 Key Features
 
 * **Real Authentication & Role-Based Access Control (RBAC)**:
-  * Laravel Sanctum plain-text bearer tokens stored in browser `localStorage`.
+  * Laravel Sanctum plain-text bearer tokens stored in browser `sessionStorage` (cleared when the tab closes) and expiring after 12 hours.
   * Distinct roles: `player`, `developer`, and `admin`.
   * Client-side Vue Router navigation guards (`beforeEach`) + backend controller authorization (`403 Forbidden`).
   * Welcome email notifications upon account registration.
@@ -92,7 +92,7 @@ The platform uses a strict **Two-Party Sandboxed Architecture**:
 ## 📁 Repository Structure
 
 ```text
-├── backend/                  # Laravel 11 REST API
+├── backend/                  # Laravel 12 REST API
 │   ├── app/Actions/          # Business actions (SubmitGameScoreAction, ProcessGameZipUploadAction)
 │   ├── app/Http/Controllers/ # Thin API controllers (AuthController, GameCatalog, GameScore, GameSave, DeveloperGame)
 │   ├── app/Notifications/    # Mail notifications (WelcomeNotification, ResetPasswordNotification)

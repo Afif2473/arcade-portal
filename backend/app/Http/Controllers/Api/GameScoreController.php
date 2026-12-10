@@ -10,6 +10,7 @@ use App\Http\Resources\ScoreSubmissionResource;
 use App\Models\Game;
 use App\Models\LeaderboardEntry;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class GameScoreController extends Controller
 {
@@ -37,9 +38,11 @@ class GameScoreController extends Controller
         return response()->json(new ScoreSubmissionResource($result));
     }
 
-    public function leaderboard(string $slug): JsonResponse
+    public function leaderboard(Request $request, string $slug): JsonResponse
     {
         $game = Game::where('slug', $slug)->firstOrFail();
+
+        abort_unless($game->isVisibleTo($request->user('sanctum')), 404);
 
         $query = LeaderboardEntry::with(['user:id,username,avatar_path'])
             ->where('game_id', $game->id);

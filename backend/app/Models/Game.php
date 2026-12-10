@@ -42,6 +42,13 @@ class Game extends Model
         ];
     }
 
+    /** Drafts and sandbox games are private to their developer and admins. */
+    public function isVisibleTo(?User $user): bool
+    {
+        return $this->status === 'published'
+            || ($user && ($user->id === $this->developer_id || $user->role === 'admin'));
+    }
+
     public function developer()
     {
         return $this->belongsTo(User::class, 'developer_id');

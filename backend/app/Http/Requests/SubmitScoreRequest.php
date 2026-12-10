@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\MaxJsonSize;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SubmitScoreRequest extends FormRequest
@@ -15,7 +16,7 @@ class SubmitScoreRequest extends FormRequest
     {
         return [
             'score' => ['required', 'integer'],
-            'metadata' => ['nullable', 'array'],
+            'metadata' => ['nullable', 'array', new MaxJsonSize(8 * 1024)],
         ];
     }
 }

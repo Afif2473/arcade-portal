@@ -48,7 +48,9 @@ class ProcessGameZipUploadAction
             }
 
             // Path Traversal (Zip Slip) Protection
-            if (str_contains($entryName, '../') || str_starts_with($entryName, '/') || str_starts_with($entryName, '\\')) {
+            // Storage treats "\" as "/", so check the path the same way
+            $normalizedName = str_replace('\\', '/', $entryName);
+            if (str_starts_with($normalizedName, '/') || in_array('..', explode('/', $normalizedName), true)) {
                 $zip->close();
                 throw ValidationException::withMessages([
                     'bundle' => "Security violation: archive contains illegal path traversal in '{$entryName}'.",
@@ -71,6 +73,13 @@ class ProcessGameZipUploadAction
 
             $totalFiles++;
             $totalSize += $stat['size'];
+
+            if ($totalFiles > config('games.max_files') || $totalSize > config('games.max_unpacked_bytes')) {
+                $zip->close();
+                throw ValidationException::withMessages([
+                    'bundle' => 'The archive is too large once unpacked, or contains too many files.',
+                ]);
+            }
         }
 
         if (! $hasIndexHtml) {
@@ -83,6 +92,14 @@ class ProcessGameZipUploadAction
         // 2. Determine Next Incremental Version Number
         $nextVersionNumber = ($game->versions()->max('version') ?? 0) + 1;
         $targetPrefix = "games/{$game->slug}/v{$nextVersionNumber}";
+
+        // A renamed game leaves its files under its old slug. Skip any version folder that
+        // is already taken so a new game reusing that slug can't overwrite them.
+        while (GameVersion::where('s3_prefix', "{$targetPrefix}/")->exists()) {
+            $nextVersionNumber++;
+            $targetPrefix = "games/{$game->slug}/v{$nextVersionNumber}";
+        }
+
         $storageDisk = Storage::disk(config('filesystems.game_assets_disk'));
 
         // 3. Extract and store files under version prefix
