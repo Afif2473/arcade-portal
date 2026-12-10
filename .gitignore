@@ -3,3 +3,4 @@ infra/terraform/.terraform/
 *.tfstate
 *.tfstate.*
 *.zip
+frontend/public/PlatformSDK.js
