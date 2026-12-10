@@ -4,3 +4,13 @@ infra/terraform/.terraform/
 *.tfstate.*
 *.zip
 frontend/public/PlatformSDK.js
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.tfvars
+credentials.csv
+*accessKeys.csv

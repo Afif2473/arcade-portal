@@ -12,8 +12,12 @@ if [ -z "$PUBLIC_IP" ] || [[ "$PUBLIC_IP" == *"<"* ]]; then
 fi
 echo "🌐 Server Public IP: $PUBLIC_IP"
 
-AWS_KEY="${1:-$AWS_ACCESS_KEY_ID}"
-AWS_SEC="${2:-$AWS_SECRET_ACCESS_KEY}"
+# Read from the environment, not arguments: arguments show up in `ps` and shell history
+AWS_KEY="${AWS_ACCESS_KEY_ID:?Set AWS_ACCESS_KEY_ID}"
+AWS_SEC="${AWS_SECRET_ACCESS_KEY:?Set AWS_SECRET_ACCESS_KEY}"
+
+# A new random password on every run; step 3 applies it to MySQL and step 5 to .env
+DB_PASSWORD="$(openssl rand -hex 24)"
 
 # 1. Configure 2GB Swap Memory (Crucial for 1GB RAM on t3.micro)
 if [ ! -f /swapfile ]; then
@@ -43,7 +47,8 @@ fi
 echo "🗄️ Configuring MySQL Database and User..."
 sudo mysql <<EOF
 CREATE DATABASE IF NOT EXISTS game_portal CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER IF NOT EXISTS 'portal_user'@'localhost' IDENTIFIED BY 'PortalSecure2026!';
+CREATE USER IF NOT EXISTS 'portal_user'@'localhost';
+ALTER USER 'portal_user'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';
 GRANT ALL PRIVILEGES ON game_portal.* TO 'portal_user'@'localhost';
 FLUSH PRIVILEGES;
 EOF
@@ -62,8 +67,13 @@ git fetch origin main
 git reset --hard origin/main
 
 # 5. Build Laravel Backend
-echo "⚙️ Configuring Laravel 11 Backend..."
+echo "⚙️ Configuring Laravel 12 Backend..."
 cd /var/www/web-platform/backend
+
+# Only this user and PHP-FPM (www-data) may read the secrets
+touch .env
+sudo chown "$USER":www-data .env
+chmod 640 .env
 
 cat <<ENV > .env
 APP_NAME="Arcade Portal"
@@ -84,14 +94,14 @@ BCRYPT_ROUNDS=12
 LOG_CHANNEL=stack
 LOG_STACK=single
 LOG_DEPRECATIONS_CHANNEL=null
-LOG_LEVEL=debug
+LOG_LEVEL=warning
 
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=game_portal
 DB_USERNAME=portal_user
-DB_PASSWORD=PortalSecure2026!
+DB_PASSWORD=${DB_PASSWORD}
 
 SESSION_DRIVER=database
 SESSION_LIFETIME=120
@@ -119,7 +129,7 @@ ENV
 composer install --no-dev --optimize-autoloader
 php artisan key:generate --force
 php artisan config:clear
-php artisan migrate --seed --force
+php artisan migrate --force
 
 # 6. Build Vue 3 Frontend
 echo "🎨 Building Vue 3 Frontend SPA..."
@@ -134,7 +144,7 @@ npm run build
 
 # 7. Set Permissions
 echo "🔒 Setting storage and web permissions..."
-sudo chown -R www-data:www-data /var/www/web-platform/backend/storage /var/www/web-platform/backend/bootstrap/cache
+sudo chown -R ubuntu:www-data /var/www/web-platform/backend/storage /var/www/web-platform/backend/bootstrap/cache
 sudo chmod -R 775 /var/www/web-platform/backend/storage /var/www/web-platform/backend/bootstrap/cache
 
 # 8. Configure Nginx

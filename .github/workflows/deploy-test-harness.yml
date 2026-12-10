@@ -6,6 +6,9 @@ on:
     paths: ['test-harness/**']
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   AWS_REGION: ap-southeast-2
   GAME_SLUG: test-harness
