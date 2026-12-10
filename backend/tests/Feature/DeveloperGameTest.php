@@ -174,4 +174,16 @@ class DeveloperGameTest extends TestCase
             ->patchJson('/api/developer/games/original', ['title' => 'Hijacked'])
             ->assertForbidden();
     }
+
+    public function test_developer_can_register_game_in_motrix_category(): void
+    {
+        $dev = User::factory()->create(['role' => 'developer']);
+
+        $this->actingAs($dev, 'sanctum')->postJson('/api/developer/games', [
+            'title' => 'Motrix Game',
+            'slug' => 'motrix-game',
+            'category' => 'motrix',
+        ])->assertCreated()
+        ->assertJsonPath('game.category', 'motrix');
+    }
 }
